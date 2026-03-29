@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Money Tree Pro 🌳</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #ff8c00;
+            --secondary: #ff5f6d;
+            --gradient: linear-gradient(135deg, #ff8c00 0%, #ff5f6d 100%);
+        }
+        body { margin: 0; font-family: 'Poppins', sans-serif; background: #fdfbf7; color: #333; padding-bottom: 90px; user-select: none; }
+        .header { background: var(--gradient); color: white; padding: 20px 0; text-align: center; border-radius: 0 0 30px 30px; font-size: 24px; font-weight: 800; box-shadow: 0 8px 15px rgba(255,95,109,0.2); }
+        .container { padding: 15px; }
+
+        /* User Identity Card */
+        .id-card { background: #1a1a1a; color: #ffd700; padding: 15px; border-radius: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 2px solid #333; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .id-details { font-size: 12px; font-family: monospace; }
+        .id-label { color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+        .balance-card { background: white; border-radius: 25px; padding: 25px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #eee; }
+        .coin-val { font-size: 55px; font-weight: 900; color: var(--primary); }
+
+        /* Progress Bar for Ads */
+        .progress-container { width: 100%; background: #eee; height: 10px; border-radius: 10px; margin: 15px 0; overflow: hidden; }
+        .progress-fill { background: var(--gradient); height: 100%; width: 0%; transition: 0.5s; }
+
+        .giant-ad-btn { background: var(--gradient); color: white; border: none; padding: 22px; width: 100%; border-radius: 20px; font-size: 19px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px rgba(255, 140, 0, 0.3); transition: 0.3s; }
+        .giant-ad-btn:disabled { background: #bbb; box-shadow: none; transform: none; }
+
+        .ref-section { background: #fff; border: 2px dashed var(--primary); padding: 15px; border-radius: 20px; text-align: center; margin-top: 20px; }
+        .ref-link { font-size: 11px; background: #f4f4f4; padding: 8px; border-radius: 8px; display: block; margin: 10px 0; color: #666; word-break: break-all; }
+
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 15px 0; border-radius: 25px 25px 0 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); }
+        .nav-item { text-align: center; font-size: 12px; color: #bbb; cursor: pointer; font-weight: bold; }
+        .nav-item.active { color: var(--primary); }
+        .hidden { display: none; }
+        input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #ddd; margin-bottom: 12px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <div class="header">Money Tree 🌳</div>
+
+    <div id="home-view" class="container">
+        <div class="id-card">
+            <div class="id-details">
+                <span class="id-label">DIRECTOR ID:</span><br>
+                <span id="display-id">LOADING...</span>
+            </div>
+            <div style="font-size: 20px;">🎖️</div>
+        </div>
+
+        <div class="balance-card">
+            <div style="font-size: 12px; font-weight: bold; color: #999;">MY COINS</div>
+            <div class="coin-val" id="coin-display">0</div>
+            <div class="progress-container"><div class="progress-fill" id="ad-progress"></div></div>
+            <div style="font-size: 12px; color: #666;">ডেইলি অ্যাড লিমিট: <span id="ad-count">0</span>/100</div>
+        </div>
+
+        <button class="giant-ad-btn" id="ad-btn" onclick="watchAd()">🎬 WATCH VIDEO & EARN</button>
+
+        <div class="ref-section">
+            <b style="color: var(--primary);">👥 রেফার করে ইনকাম করুন</b><br>
+            <span style="font-size: 12px;">প্রতি সফল রেফারে পাবেন ৩০ কয়েন!</span>
+            <span class="ref-link" id="ref-link-display">Generating Link...</span>
+            <button onclick="copyRef()" style="background:var(--primary); color:white; border:none; padding:8px 20px; border-radius:10px; font-weight:bold;">COPY LINK</button>
+            <div style="margin-top: 10px; font-weight: bold;">মোট রেফার: <span id="ref-count">0</span> / 5</div>
+        </div>
+    </div>
+
+    <div id="withdraw-view" class="container hidden">
+        <div class="balance-card">
+            <h3 id="lock-icon">🔒 Locked</h3>
+            <p id="lock-msg">উইথড্র করতে অন্তত ৫টি রেফার লাগবেই!</p>
+            
+            <div id="w-form" class="hidden">
+                <h3 style="color: var(--primary);">পেমেন্ট রিকোয়েস্ট</h3>
+                <select id="w-type">
+                    <option value="2500">২০৳ রিচার্জ (২৫০০ কয়েন)</option>
+                    <option value="6000">৫০৳ বিকাশ/নগদ (৬০০০ কয়েন)</option>
+                    <option value="12000">৮০৳ বিকাশ/নগদ (১২০০০ কয়েন)</option>
+                </select>
+                <input type="number" id="w-num" placeholder="বিকাশ বা নগদ নম্বর দিন">
+                <button class="giant-ad-btn" onclick="submitWithdraw()">উইথড্র দিন</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="showPage('home-view')">🏠 HOME</div>
+        <div class="nav-item" onclick="showPage('withdraw-view')">💳 WITHDRAW</div>
+        <div class="nav-item" onclick="window.location.href='https://t.me/moneytreeboat'">🎧 SUPPORT</div>
+    </div>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            databaseURL: "YOUR_DATABASE_URL",
+            projectId: "YOUR_PROJECT_ID"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // --- User ID & Referral System ---
+        const urlParams = new URLSearchParams(window.location.search);
+        let userId = localStorage.getItem('money_tree_uid');
+        if (!userId) {
+            userId = "MT" + Math.floor(1000 + Math.random() * 9000);
+            localStorage.setItem('money_tree_uid', userId);
+        }
+        document.getElementById('display-id').innerText = userId;
+
+        const myRefLink = window.location.origin + window.location.pathname + "?ref=" + userId;
+        document.getElementById('ref-link-display').innerText = myRefLink;
+
+        let user = { coins: 0, refs: 0, ads: 0, lastDate: "" };
+
+        function loadData() {
+            db.ref('users/' + userId).on('value', (snap) => {
+                if (snap.exists()) {
+                    user = snap.val();
+                    checkDailyReset();
+                    updateUI();
+                } else {
+                    const refBy = urlParams.get('ref');
+                    registerNewUser(refBy);
+                }
+            });
+        }
+
+        function registerNewUser(refBy) {
+            const newUser = { coins: 20, refs: 0, ads: 0, lastDate: new Date().toLocaleDateString() };
+            db.ref('users/' + userId).set(newUser);
+            
+            if (refBy && refBy !== userId) {
+                db.ref('users/' + refBy).once('value', (s) => {
+                    if (s.exists()) {
+                        db.ref('users/' + refBy).update({
+                            coins: s.val().coins + 30,
+                            refs: s.val().refs + 1
+                        });
+                    }
+                });
+            }
+        }
+
+        function checkDailyReset() {
+            const today = new Date().toLocaleDateString();
+            if (user.lastDate !== today) {
+                db.ref('users/' + userId).update({ ads: 0, lastDate: today });
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('coin-display').innerText = user.coins;
+            document.getElementById('ref-count').innerText = user.refs;
+            document.getElementById('ad-count').innerText = user.ads;
+            
+            const progress = (user.ads / 100) * 100;
+            document.getElementById('ad-progress').style.width = progress + "%";
+
+            if (user.ads >= 100) {
+                document.getElementById('ad-btn').disabled = true;
+                document.getElementById('ad-btn').innerText = "LIMIT REACHED";
+            }
+
+            if (user.refs >= 5) {
+                document.getElementById('lock-icon').innerText = "🔓 Unlocked";
+                document.getElementById('lock-msg').innerText = "আপনার অ্যাকাউন্ট এখন উইথড্র করার জন্য রেডি!";
+                document.getElementById('w-form').classList.remove('hidden');
+            }
+        }
+
+        // --- Adsgram Implementation ---
+        const AdController = window.Adsgram.init({ blockId: "3f409e61789f491780ca30c26e92d957" });
+        
+        function watchAd() {
+            if (user.ads >= 100) return alert("আজকের লিমিট শেষ বস!");
+            AdController.show().then(() => {
+                db.ref('users/' + userId).update({
+                    coins: user.coins + 10,
+                    ads: user.ads + 1
+                });
+            }).catch(() => alert("অ্যাড লোড হচ্ছে না, কিছুক্ষণ পর ট্রাই করুন।"));
+        }
+
+        function submitWithdraw() {
+            const amount = parseInt(document.getElementById('w-type').value);
+            const num = document.getElementById('w-num').value;
+
+            if (user.coins < amount) return alert("পর্যাপ্ত কয়েন নেই!");
+            if (num.length < 11) return alert("সঠিক ১১ ডিজিটের নম্বর দিন!");
+
+            db.ref('withdraws').push({
+                uid: userId,
+                amount: amount,
+                number: num,
+                status: "Pending",
+                time: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            db.ref('users/' + userId).update({ coins: user.coins - amount });
+            alert("বস্, রিকোয়েস্ট পাঠানো হয়েছে! পেমেন্ট পেয়ে যাবেন।");
+        }
+
+        function copyRef() {
+            navigator.clipboard.writeText(myRefLink);
+            alert("রেফার লিঙ্ক কপি হয়েছে! শেয়ার করুন।");
+        }
+
+        function showPage(id) {
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('withdraw-view').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
